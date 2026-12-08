@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اسألني - منصة الأسئلة والبطاقات</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; padding: 16px; }
+    .container { max-width: 680px; margin: 0 auto; }
+    .box { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25); }
+    h1, h2, h3 { margin-top: 0; }
+    p.muted { color: #94a3b8; line-height: 1.6; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    button { cursor: pointer; border: none; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; transition: 0.2s; }
+    button.tab-btn { background: #334155; color: #e2e8f0; }
+    button.tab-btn.active { background: #2563eb; color: #fff; }
+    button.primary { background: #2563eb; color: #fff; width: 100%; }
+    button.primary:hover { background: #1d4ed8; }
+    button.secondary { background: #0f172a; color: #e2e8f0; border: 1px solid #475569; }
+    button.success { background: #16a34a; color: #fff; }
+    input, textarea { width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 10px; padding: 11px 13px; font-size: 14px; margin-bottom: 12px; }
+    textarea { min-height: 95px; resize: vertical; }
+    .hidden { display: none; }
+    .status { margin-top: 10px; font-size: 13px; padding: 10px 12px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; word-break: break-word; }
+    .status.error { color: #fca5a5; border-color: #991b1b; background: #450a0a; }
+    .status.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .msg-item { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .share-card { background: linear-gradient(135deg, #1d4ed8, #7e22ce); color: #ffffff; border-radius: 18px; padding: 22px; margin: 12px 0; border: 1px solid rgba(255, 255, 255, 0.2); }
+    .card-to { font-size: 12px; opacity: 0.9; margin-bottom: 8px; }
+    .card-q { font-size: 17px; font-weight: 700; margin-bottom: 14px; line-height: 1.5; }
+    .card-a { background: rgba(15, 23, 42, 0.45); border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .link-box { background: #0f172a; border: 1px dashed #64748b; padding: 10px; border-radius: 10px; font-size: 13px; word-break: break-all; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="box">
+      <h1>اسألني</h1>
+      <p class="muted">أنشئ رابطك الخاص لاستقبال الأسئلة، أو أرسل سؤالاً مجهولاً، أو صمم بطاقة رد لحفظها كصورة.</p>
+      <div class="tabs">
+        <button id="tab-ask" class="tab-btn active" onclick="switchTab('ask')">إرسال سؤال</button>
+        <button id="tab-profile" class="tab-btn" onclick="switchTab('profile')">إنشاء رابطي</button>
+        <button id="tab-inbox" class="tab-btn" onclick="switchTab('inbox')">صندوق الردود</button>
+      </div>
+    </div>
+
+    <div id="section-ask" class="box">
+      <h2>إرسال سؤال</h2>
+      <label>اسم مستخدم المستلم (مثال: apo_ali)</label>
+      <input id="ask-to" type="text" placeholder="اكتب اسم مستخدم المستلم" />
+      <label>اسمك أو لقبك (اختياري)</label>
+      <input id="ask-from" type="text" placeholder="مجهول" />
+      <label>نص السؤال</label>
+      <textarea id="ask-text" placeholder="اكتب سؤالك هنا..."></textarea>
+      <button class="primary" onclick="sendQuestion()">إرسال السؤال</button>
+      <div id="ask-status" class="status hidden"></div>
+    </div>
+
+    <div id="section-profile" class="box hidden">
+      <h2>إنشاء رابطي الخاص</h2>
+      <label>اختر اسم مستخدم بالإنجليزية (بدون مسافات)</label>
+      <input id="reg-username" type="text" placeholder="مثال: ali_hajib" />
+      <label>الاسم الظاهر</label>
+      <input id="reg-display" type="text" placeholder="مثال: علي حاجب" />
+      <label>نبذة قصيرة (اختياري)</label>
+      <input id="reg-bio" type="text" placeholder="اسألني أي شيء..." />
+      <button class="primary" onclick="createUserProfile()">حفظ وإنشاء الرابط</button>
+      <div id="reg-status" class="status hidden"></div>
+      <div id="my-share-link" class="link-box hidden"></div>
+    </div>
+
+    <div id="section-inbox" class="box hidden">
+      <h2>صندوق الردود</h2>
+      <label>أدخل اسم المستخدم لعرض الأسئلة والرد عليها</label>
+      <input id="inbox-username" type="text" placeholder="اكتب اسم المستخدم" />
+      <button class="primary" onclick="loadMessages()">عرض الأسئلة</button>
+      <div id="inbox-status" class="status hidden"></div>
+      <div id="messages-list" style="margin-top: 16px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fbjjmueabfciirgtpbza.supabase.co";
+    const SUPABASE_ANON_KEY = "ضع_مفتاح_API_هنا";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function switchTab(tabName) {
+      ["ask", "profile", "inbox"].forEach((t) => {
+        document.getElementById("section-" + t).classList.toggle("hidden", t !== tabName);
+        document.getElementById("tab-" + t).classList.toggle("active", t === tabName);
+      });
+      const savedUser = localStorage.getItem("ask_username") || "";
+      if (tabName === "inbox" && savedUser && !document.getElementById("inbox-username").value) {
+        document.getElementById("inbox-username").value = savedUser;
+        loadMessages();
+      }
+    }
+
+    function showStatus(elId, msg, type = "ok") {
+      const el = document.getElementById(elId);
+      el.textContent = msg;
+      el.className = "status " + type;
+      el.classList.remove("hidden");
+    }
+
+    function cleanUsername(val) {
+      return (val || "").trim().toLowerCase().replace(/\s+/g, "_");
+    }
+
+    async function sendQuestion() {
+      const toUsername = cleanUsername(document.getElementById("ask-to").value);
+      const senderName = (document.getElementById("ask-from").value || "").trim() || "مجهول";
+      const questionText = (document.getElementById("ask-text").value || "").trim();
+      if (!toUsername || !questionText) {
+        showStatus("ask-status", "يرجى إدخال اسم مستخدم المستلم ونص السؤال.", "error");
+        return;
+      }
+      const { error } = await db.from("messages").insert([
+        { to_username: toUsername, sender_name: senderName, question: questionText, answer: "" }
+      ]);
+      if (error) {
+        showStatus("ask-status", "خطأ أثناء الإرسال: " + error.message, "error");
+      } else {
+        document.getElementById("ask-text").value = "";
+        showStatus("ask-status", "تم إرسال سؤالك بنجاح!", "ok");
+      }
+    }
+
+    async function createUserProfile() {
+      const username = cleanUsername(document.getElementById("reg-username").value);
+      const displayName = (document.getElementById("reg-display").value || "").trim();
+      const bio = (document.getElementById("reg-bio").value || "").trim();
+      if (!username || !displayName) {
+        showStatus("reg-status", "يرجى إدخال اسم المستخدم والاسم الظاهر.", "error");
+        return;
+      }
+      const { error } = await db.from("users").upsert(
+        [{ username: username, display_name: displayName, bio: bio }],
+        { onConflict: "username" }
+      );
+      if (error) {
+        showStatus("reg-status", "تعذر حفظ الملف: " + error.message, "error");
+        return;
+      }
+      localStorage.setItem("ask_username", username);
+      document.getElementById("inbox-username").value = username;
+      document.getElementById("ask-to").value = username;
+      const baseUrl = window.location.href.split("?")[0];
+      const shareUrl = `${baseUrl}?to=${encodeURIComponent(username)}`;
+      showStatus("reg-status", "تم حفظ حسابك وتجهيز رابطك!", "ok");
+      const linkBox = document.getElementById("my-share-link");
+      linkBox.innerHTML = `رابط استقبال الأسئلة الخاص بك:<br><strong>${escapeHtml(shareUrl)}</strong>`;
+      linkBox.classList.remove("hidden");
+    }
+
+    async function loadMessages() {
+      const username = cleanUsername(document.getElementById("inbox-username").value);
+      const listEl = document.getElementById("messages-list");
+      listEl.innerHTML = "";
+      if (!username) {
+        showStatus("inbox-status", "اكتب اسم المستخدم أولاً.", "error");
+        return;
+      }
+      localStorage.setItem("ask_username", username);
+      const { data, error } = await db
+        .from("messages")
+        .select("*")
+        .eq("to_username", username)
+        .order("id", { ascending: false });
+      if (error) {
+        showStatus("inbox-status", "خطأ أثناء جلب الأسئلة: " + error.message, "error");
+        return;
+      }
+      if (!data || data.length === 0) {
+        showStatus("inbox-status", "لا توجد أسئلة لهذا المستخدم حتى الآن.", "ok");
+        return;
+      }
+      document.getElementById("inbox-status").classList.add("hidden");
+      data.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "msg-item";
+        div.innerHTML = `
+          <div id="card-${item.id}" class="share-card">
+            <div class="card-to">إلى: @${escapeHtml(item.to_username)} • من: ${escapeHtml(item.sender_name || "مجهول")}</div>
+            <div class="card-q">${escapeHtml(item.question)}</div>
+            <div id="card-ans-${item.id}" class="card-a">${item.answer ? escapeHtml(item.answer) : "في انتظار الرد..."}</div>
+          </div>
+          <textarea id="reply-input-${item.id}" placeholder="اكتب ردك هنا...">${item.answer ? escapeHtml(item.answer) : ""}</textarea>
+          <div class="actions-row">
+            <button class="success" onclick="saveReply(${item.id})">حفظ الرد</button>
+            <button class="secondary" onclick="downloadCard('card-${item.id}')">تحميل البطاقة كصورة</button>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    async function saveReply(id) {
+      const replyText = (document.getElementById("reply-input-" + id).value || "").trim();
+      const { error } = await db.from("messages").update({ answer: replyText }).eq("id", id);
+      if (!error) {
+        document.getElementById("card-ans-" + id).textContent = replyText || "في انتظار الرد...";
+        alert("تم حفظ الرد وتحديث البطاقة");
+      } else {
+        alert("حدث خطأ أثناء الحفظ: " + error.message);
+      }
+    }
+
+    async function downloadCard(elementId) {
+      const el = document.getElementById(elementId);
+      const canvas = await html2canvas(el, { scale: 2, useCORS: true });
+      const link = document.createElement("a");
+      link.download = elementId + ".png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    (function initFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const toParam = params.get("to");
+      if (toParam) {
+        document.getElementById("ask-to").value = toParam;
+        switchTab("ask");
+      }
+    })();
+  </script>
+</body>
+</html>
