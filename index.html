@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>تطبيقي الذكي العام</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"تطبيقي الذكي العام","short_name":"تطبيقي الذكي","start_url":".","display":"standalone","background_color":"#0f172a","theme_color":"#0f172a"}' />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 14px;
+    }
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0;
+    }
+    .badge {
+      font-size: 0.82rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: bold;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #93c5fd;
+    }
+    .badge.pro {
+      background: #14532d;
+      border-color: #22c55e;
+      color: #bbf7d0;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #293548;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+    }
+    select, input, textarea, button {
+      width: 100%;
+      box-sizing: border-box;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    textarea {
+      min-height: 115px;
+      resize: vertical;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .preset-btn {
+      width: auto;
+      margin-bottom: 0;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .preset-btn.pro-only {
+      border-color: #22c55e;
+      color: #86efac;
+    }
+    button.primary {
+      background: #2563eb;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.upgrade-btn {
+      background: #16a34a;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      border: none;
+      cursor: pointer;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    .row button, .row input {
+      margin-bottom: 0;
+    }
+    .result-box {
+      white-space: pre-wrap;
+      line-height: 1.65;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 95px;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: #86efac;
+      min-height: 18px;
+      margin-bottom: 6px;
+    }
+    .history-item {
+      border-top: 1px solid #334155;
+      padding-top: 8px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>تطبيقي الذكي العام</h1>
+      <span id="tier-badge" class="badge">الوضع: مجاني</span>
+    </div>
+
+    <div class="card">
+      <label for="upgrade-code">ترقية الحساب للحصول على مزايا متقدمة وتفاصيل أوسع</label>
+      <div class="row">
+        <input id="upgrade-code" type="text" placeholder="أدخل كود الترقية" />
+        <button id="upgrade-btn" class="upgrade-btn" style="max-width: 150px;" onclick="activatePro()">ترقية الآن</button>
+      </div>
+      <div id="upgrade-msg" class="status" style="margin-top: 6px; margin-bottom: 0;"></div>
+    </div>
+
+    <div class="card">
+      <label for="mode">القسم</label>
+      <select id="mode" onchange="updatePresets()">
+        <option value="general">مساعد شامل ومباشر</option>
+        <option value="greetings">تهاني وقوالب (عرس، زفاف، خطوبة)</option>
+        <option value="study">دراسة وبرمجة (خطوة بخطوة)</option>
+        <option value="rewrite">صياغة وتلخيص سريع</option>
+      </select>
+
+      <label>قوالب سريعة</label>
+      <div class="presets" id="presets"></div>
+
+      <label for="prompt">اكتب طلبك</label>
+      <textarea id="prompt" placeholder="اكتب ما تريد تنفيذه هنا..."></textarea>
+
+      <div class="status" id="status"></div>
+      <button class="primary" id="run-btn" onclick="runAI()">تشغيل</button>
+    </div>
+
+    <div class="card">
+      <label>النتيجة</label>
+      <div class="result-box" id="result">ستظهر النتيجة هنا...</div>
+      <div class="row" style="margin-top: 10px;">
+        <button class="secondary" onclick="copyResult()">نسخ النتيجة</button>
+        <button class="secondary" onclick="clearHistory()">مسح السجل المحلي</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>السجل المحفوظ محلياً على جهازك</label>
+      <div id="history">لا يوجد سجل بعد.</div>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://quiet-shadow-933d.mohmmad88mn.workers.dev";
+
+    const PRESETS = {
+      general: [
+        { label: "خطة سريعة", text: "ضع لي خطة عملية من 4 خطوات لتنفيذ فكرة بسيطة.", proOnly: false },
+        { label: "تحليل وخطة متقدمة (Pro)", text: "حلل الفكرة التالية بعمق وقدم خطة تنفيذ تفصيلية مع المخاطر والحلول: ", proOnly: true }
+      ],
+      greetings: [
+        { label: "تهنئة خطوبة", text: "اكتب عبارات تهنئة خطوبة أنيقة ومختصرة مع اقتراح قالب تصميم.", proOnly: false },
+        { label: "بطاقة عرس متكاملة (Pro)", text: "صمم نص تهنئة عرس وزفاف مع سيناريو قالب متكامل، ألوان، خطوط، ووصف لبس العريس مع الحفاظ على الملامح الأصلية: ", proOnly: true }
+      ],
+      study: [
+        { label: "شرح خطوة بخطوة", text: "اشرح هذا الموضوع خطوة بخطوة: ", proOnly: false },
+        { label: "شرح عميق + أمثلة (Pro)", text: "اشرح المفهوم التالي بالتفصيل خطوة بخطوة مع أمثلة عملية متعددة وتنبيهات الأخطاء الشائعة: ", proOnly: true }
+      ],
+      rewrite: [
+        { label: "تلخيص", text: "لخّص النص التالي في نقاط قصيرة: ", proOnly: false },
+        { label: "إعادة صياغة بأكثر من أسلوب (Pro)", text: "أعد صياغة النص التالي بـ 3 أساليب مختلفة (رسمي، ودي، مختصر): ", proOnly: true }
+      ]
+    };
+
+    const tierBadge = document.getElementById("tier-badge");
+    const upgradeCodeInput = document.getElementById("upgrade-code");
+    const upgradeBtn = document.getElementById("upgrade-btn");
+    const upgradeMsg = document.getElementById("upgrade-msg");
+    const modeSelect = document.getElementById("mode");
+    const promptInput = document.getElementById("prompt");
+    const resultBox = document.getElementById("result");
+    const statusBox = document.getElementById("status");
+    const runBtn = document.getElementById("run-btn");
+
+    function getTier() {
+      return localStorage.getItem("ai_user_tier") === "pro" ? "pro" : "free";
+    }
+
+    function updateTierUI() {
+      const isPro = getTier() === "pro";
+      tierBadge.textContent = isPro ? "الوضع: مُرقّى (Pro)" : "الوضع: مجاني";
+      tierBadge.className = isPro ? "badge pro" : "badge";
+      if (isPro) {
+        upgradeMsg.textContent = "حسابك مُرقّى ومفعّل على هذا الجهاز.";
+      }
+      updatePresets();
+    }
+
+    async function activatePro() {
+      const code = upgradeCodeInput.value.trim();
+      if (!code) {
+        upgradeMsg.textContent = "أدخل كود الترقية أولاً.";
+        return;
+      }
+
+      upgradeBtn.disabled = true;
+      upgradeMsg.textContent = "جاري التحقق من الكود...";
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify_upgrade", code })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.valid) {
+          localStorage.setItem("ai_user_tier", "pro");
+          localStorage.setItem("ai_pro_code", code);
+          upgradeCodeInput.value = "";
+          updateTierUI();
+          upgradeMsg.textContent = "تمت الترقية بنجاح! أصبحت المزايا المتقدمة متاحة.";
+        } else {
+          upgradeMsg.textContent = "كود الترقية غير صحيح.";
+        }
+      } catch {
+        upgradeMsg.textContent = "تعذر التحقق حالياً، حاول مرة أخرى.";
+      } finally {
+        upgradeBtn.disabled = false;
+      }
+    }
+
+    function updatePresets() {
+      const isPro = getTier() === "pro";
+      const container = document.getElementById("presets");
+      const list = PRESETS[modeSelect.value] || [];
+      container.innerHTML = "";
+      list.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = item.proOnly ? "preset-btn pro-only" : "preset-btn";
+        btn.textContent = item.label;
+        btn.onclick = () => {
+          if (item.proOnly && !isPro) {
+            statusBox.textContent = "هذا القالب مخصص للحسابات المُرقّاة (Pro).";
+            return;
+          }
+          promptInput.value = item.text;
+          promptInput.focus();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderHistory() {
+      const history = JSON.parse(localStorage.getItem("public_ai_history") || "[]");
+      const container = document.getElementById("history");
+      if (!history.length) {
+        container.textContent = "لا يوجد سجل بعد.";
+        return;
+      }
+      container.innerHTML = history.map(item =>
+        `<div class="history-item"><strong>[${item.tier.toUpperCase()} - ${item.mode}]</strong> ${item.prompt}<br/><span>${item.answer}</span></div>`
+      ).join("");
+    }
+
+    function saveToHistory(tier, mode, prompt, answer) {
+      const isPro = tier === "pro";
+      const maxItems = isPro ? 30 : 8;
+      const previewLen = isPro ? 350 : 150;
+      const history = JSON.parse(localStorage.getItem("public_ai_history") || "[]");
+      history.unshift({
+        tier,
+        mode,
+        prompt,
+        answer: answer.slice(0, previewLen) + (answer.length > previewLen ? "..." : "")
+      });
+      localStorage.setItem("public_ai_history", JSON.stringify(history.slice(0, maxItems)));
+      renderHistory();
+    }
+
+    async function runAI() {
+      const mode = modeSelect.value;
+      let prompt = promptInput.value.trim();
+      const upgradeCode = localStorage.getItem("ai_pro_code") || "";
+      const isPro = getTier() === "pro";
+      statusBox.textContent = "";
+
+      if (!prompt) {
+        resultBox.textContent = "الرجاء كتابة طلبك أولاً.";
+        return;
+      }
+
+      const maxInputChars = isPro ? 4000 : 800;
+      if (prompt.length > maxInputChars) {
+        prompt = prompt.slice(0, maxInputChars);
+        statusBox.textContent = `تم اختصار النص إلى ${maxInputChars} حرف حسب حدود الباقة الحالية.`;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "جاري المعالجة...";
+      resultBox.textContent = "يرجى الانتظار...";
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, prompt, upgradeCode })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "تعذر تنفيذ الطلب");
+        }
+
+        if (data.tier === "free" && isPro) {
+          localStorage.setItem("ai_user_tier", "free");
+          localStorage.removeItem("ai_pro_code");
+          updateTierUI();
+        }
+
+        resultBox.textContent = data.text;
+        saveToHistory(data.tier || "free", mode, prompt, data.text);
+      } catch (err) {
+        resultBox.textContent = "خطأ: " + err.message;
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "تشغيل";
+      }
+    }
+
+    async function copyResult() {
+      try {
+        await navigator.clipboard.writeText(resultBox.textContent);
+        statusBox.textContent = "تم نسخ النتيجة.";
+      } catch {
+        statusBox.textContent = "تعذر النسخ تلقائياً.";
+      }
+    }
+
+    function clearHistory() {
+      localStorage.removeItem("public_ai_history");
+      renderHistory();
+      statusBox.textContent = "تم مسح السجل المحلي.";
+    }
+
+    updateTierUI();
+    renderHistory();
+  </script>
+</body>
+</html>
