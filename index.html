@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #1e1f20;
+      --surface-2: #282a2c;
+      --text: #e3e3e3;
+      --muted: #c4c7c5;
+      --accent: #a8c7fa;
+      --send: #4c8df6;
+      --send-text: #0b192c;
+      --border: rgba(227, 227, 227, 0.14);
+      --avatar-bg: #1a73e8;
+    }
+
+    body.light {
+      --bg: #ffffff;
+      --surface: #f0f4f9;
+      --surface-2: #e3e8ef;
+      --text: #1f1f1f;
+      --muted: #444746;
+      --accent: #1a73e8;
+      --send: #1a73e8;
+      --send-text: #ffffff;
+      --border: rgba(31, 31, 31, 0.12);
+      --avatar-bg: #1a73e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .avatar-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--avatar-bg);
+      color: #ffffff;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .top-center {
+      font-size: 1.25rem;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pro-badge {
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .pro-badge.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { background: var(--surface); }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 40;
+    }
+
+    .overlay.open { display: block; }
+
+    .account-modal {
+      display: none;
+      position: fixed;
+      inset: 10px;
+      z-index: 50;
+      background: #131314;
+      color: #e3e3e3;
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      padding: 14px 16px 22px;
+      overflow-y: auto;
+    }
+
+    body.light .account-modal {
+      background: #f8fafd;
+      color: #1f1f1f;
+    }
+
+    .account-modal.open { display: block; }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .hero-account {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .big-avatar {
+      width: 66px;
+      height: 66px;
+      border-radius: 999px;
+      background: var(--avatar-bg);
+      color: #fff;
+      font-size: 1.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .account-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .account-pill-btn {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .account-primary-btn {
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 9px 20px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .sheet-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 4px 0;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .sheet-row {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: right;
+    }
+
+    .sheet-row:last-child { border-bottom: none; }
+    .sheet-row:hover { background: var(--surface-2); }
+
+    .pro-box {
+      display: none;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pro-box.open { display: flex; }
+
+    .pro-box input {
+      flex: 1;
+      min-width: 160px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: -290px;
+      width: 280px;
+      max-width: 82vw;
+      height: 100%;
+      background: #131314;
+      border-right: 1px solid var(--border);
+      z-index: 50;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: left 0.2s ease;
+    }
+
+    body.light .side-drawer { background: #ffffff; }
+    .side-drawer.open { left: 0; }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .history-item:hover { color: var(--text); }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .greeting-block {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .greeting-sub {
+      color: var(--muted);
+      font-size: 1.05rem;
+      font-weight: 500;
+    }
+
+    .greeting-title {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 1.25;
+      font-weight: 500;
+    }
+
+    .chips-col {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .chip-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: none;
+      border-radius: 16px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover { background: var(--surface-2); }
+
+    .turn {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .turn.user {
+      align-self: flex-start;
+      background: var(--surface);
+      padding: 10px 15px;
+      border-radius: 18px;
+      max-width: 88%;
+    }
+
+    .turn.bot { padding: 4px 2px; line-height: 1.7; }
+
+    .bot-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .user-imgs-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .chat-img {
+      max-width: 270px;
+      max-height: 330px;
+      border-radius: 14px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .user-imgs-row .chat-img {
+      max-width: 125px;
+      max-height: 150px;
+    }
+
+    .download-design-btn {
+      align-self: flex-start;
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .file-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .bottom-sheet {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: #1e1f20;
+      color: #e3e3e3;
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      padding: 10px 18px 24px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+
+    body.light .bottom-sheet {
+      background: #f0f4f9;
+      color: #1f1f1f;
+    }
+
+    .bottom-sheet.open { display: block; }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: 0.45;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-section-title {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin: 8px 0 12px;
+    }
+
+    .sheet-action {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 13px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .sheet-action:hover { opacity: 0.85; }
+
+    .model-choice {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 10px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: right;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .model-choice strong { display: block; font-size: 1.05rem; font-weight: 500; margin-bottom: 2px; }
+    .model-choice span { display: block; font-size: 0.84rem; color: var(--muted); }
+
+    .radio-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: transparent;
+      flex-shrink: 0;
+    }
+
+    .radio-dot.selected {
+      background: #7cacf8;
+      border-color: #7cacf8;
+      color: #062e6f;
+      font-weight: 700;
+    }
+
+    .upsell-card {
+      margin-top: 16px;
+      padding: 12px;
+      background: var(--surface-2);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .upgrade-pill {
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dock-wrap {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg);
+      padding: 6px 12px 14px;
+    }
+
+    .attachment-preview {
+      display: none;
+      max-width: 760px;
+      margin: 0 auto 8px;
+      padding: 4px 4px 0;
+    }
+
+    .preview-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 16px;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .thumb-wrap img {
+      max-height: 82px;
+      max-width: 110px;
+      border-radius: 10px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .thumb-tag {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .add-person-btn {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .remove-attach-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .composer {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-radius: 28px;
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.45;
+      max-height: 140px;
+      padding: 0;
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    textarea:focus { outline: none; }
+
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bar-side {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 1.2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .circle-btn:hover { background: var(--surface-2); }
+
+    .circle-btn.recording {
+      background: #d93025;
+      color: #ffffff;
+    }
+
+    .tools-toggle-btn {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+
+    .tools-toggle-btn:hover { background: var(--surface-2); }
+
+    .mode-pill {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .send-btn {
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .send-btn:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+  <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
+  <input id="secondPersonInput" type="file" accept="image/*" style="display:none;" />
+  <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.cpp,.c,.pdf,.doc,.docx,image/*" style="display:none;" />
+
+  <header>
+    <button id="avatarBtn" class="avatar-btn" type="button" title="الحساب">ح</button>
+    <div class="top-center">
+      <span>Gemini</span>
+      <span id="tierBadge" class="pro-badge">FREE</span>
+    </div>
+    <button id="menuBtn" class="icon-btn" type="button" title="المحادثات">☰</button>
+  </header>
+
+  <div id="overlay" class="overlay"></div>
+
+  <!-- نافذة الحساب -->
+  <section id="accountModal" class="account-modal">
+    <div class="modal-top">
+      <button id="closeAccountBtn" class="icon-btn" type="button">✕</button>
+      <span id="accountSubtitle">حساب الزائر</span>
+      <span id="miniAvatar" class="avatar-btn" style="width:24px;height:24px;font-size:0.75rem;">ح</span>
+    </div>
+
+    <div class="hero-account">
+      <div id="bigAvatar" class="big-avatar">ح</div>
+      <div id="heroTitle" style="font-size:1.35rem;font-weight:500;">مرحباً</div>
+
+      <div class="account-actions-row">
+        <button id="openAccountBtn" class="account-primary-btn" type="button">فتح حساب</button>
+        <button id="closeAccountSessionBtn" class="account-pill-btn" type="button">إغلاق الحساب</button>
+      </div>
+
+      <div id="accountStatusText" style="font-size:0.82rem;color:var(--accent);"></div>
+      <button id="newChatFromAccountBtn" class="account-pill-btn" type="button">محادثة جديدة</button>
+    </div>
+
+    <div class="sheet-card">
+      <button id="toggleProRowBtn" class="sheet-row" type="button">
+        <span>✦ ترقية إلى Pro</span>
+        <span id="proStateText">غير مفعّل</span>
+      </button>
+      <div id="proBox" class="pro-box">
+        <input id="proCodeInput" type="password" placeholder="أدخل رمز الترقية Pro..." />
+        <button id="verifyProBtn" class="send-btn" type="button">تفعيل</button>
+        <div id="proMsg" style="width:100%;font-size:0.8rem;color:var(--accent);"></div>
+      </div>
+    </div>
+
+    <div class="sheet-card">
+      <button id="openHistoryFromModalBtn" class="sheet-row" type="button">
+        <span>↺ نشاطك على تطبيقات Gemini</span>
+        <span>›</span>
+      </button>
+      <button id="toggleThemeRowBtn" class="sheet-row" type="button">
+        <span>◐ المظهر (داكن / فاتح)</span>
+        <span id="themeStateText">داكن</span>
+      </button>
+      <button id="clearHistoryRowBtn" class="sheet-row" type="button">
+        <span>🗑 مسح السجل المحلي</span>
+        <span>›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- القائمة الجانبية للمحادثات -->
+  <aside id="sideDrawer" class="side-drawer">
+    <div class="drawer-head">
+      <span>المحادثات السابقة</span>
+      <button id="closeDrawerBtn" class="icon-btn" type="button">✕</button>
+    </div>
+    <button id="drawerNewChatBtn" class="chip-btn" type="button">+ محادثة جديدة</button>
+    <div id="historyList" class="history-list"></div>
+  </aside>
+
+  <!-- منطقة المحادثة الرئيسية -->
+  <main id="chatStream">
+    <div id="emptyState" class="greeting-block">
+      <div id="greetingSub" class="greeting-sub">مرحباً</div>
+      <h1 class="greeting-title">ما الذي يجول في خاطرك اليوم؟</h1>
+      <div class="chips-col">
+        <button class="chip-btn" type="button" data-prompt="اقترح لي أفكاراً سريعة وعملية لـ: ">🔮 اقتراحات لك</button>
+        <button id="chipImageBtn" class="chip-btn" type="button">🍌 إنشاء صورة</button>
+        <button class="chip-btn" type="button" data-prompt="اكتب فكرة وكلمات وموسيقى لـ: ">🎸 إنشاء موسيقى</button>
+        <button class="chip-btn" type="button" data-prompt="ساعدني في بناء وتطوير فكرة: ">بناء فكرة</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- القائمة السفلية لزر + -->
+  <div id="plusSheet" class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <button id="actionAddPerson" class="sheet-action" type="button">
+      <span>إضافة شخص في الصورة</span><span>👤+</span>
+    </button>
+    <button id="actionCamera" class="sheet-action" type="button">
+      <span>الكاميرا</span><span>📷</span>
+    </button>
+    <button id="actionGallery" class="sheet-action" type="button">
+      <span>معرض الصور</span><span>🖼</span>
+    </button>
+    <button id="actionFiles" class="sheet-action" type="button">
+      <span>الملفات</span><span>📎</span>
+    </button>
+    <button id="actionDrive" class="sheet-action" type="button">
+      <span>Google Drive</span><span>△</span>
+    </button>
+    <button id="actionNotebook" class="sheet-action" type="button">
+      <span>NotebookLM</span><span>◎</span>
+    </button>
+  </div>
+
+  <!-- القائمة السفلية لاختيار النموذج -->
+  <div id="toolsSheet" class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-section-title">يمكنك اختيار النموذج الذي يناسبك</div>
+
+    <button class="model-choice" type="button" data-mode="المتكيّف">
+      <div>
+        <strong>المتكيّف</strong>
+        <span>يتكيّف حسب احتياجاتك</span>
+      </div>
+      <span class="radio-dot selected">✓</span>
+    </button>
+
+    <button class="model-choice" type="button" data-mode="سريع">
+      <div>
+        <strong>سريع (Flash)</strong>
+        <span>إجابات سريعة للمهام اليومية</span>
+      </div>
+      <span class="radio-dot">✓</span>
+    </button>
+
+    <button class="model-choice" type="button" data-mode="تفكير عميق">
+      <div>
+        <strong>تفكير عميق (Pro)</strong>
+        <span>تحليل متقدم للبرمجة والرياضيات</span>
+      </div>
+      <span class="radio-dot">✓</span>
+    </button>
+
+    <div class="upsell-card">
+      <div style="font-size:0.85rem;">
+        <strong>Gemini Advanced</strong>
+        <div style="color:var(--muted);font-size:0.78rem;">احصل على أقصى قدرات الذكاء الاصطناعي</div>
+      </div>
+      <button id="upsellUpgradeBtn" class="upgrade-pill" type="button">ترقية</button>
+    </div>
+  </div>
+
+  <!-- شريط الإدخال السفلي -->
+  <div class="dock-wrap">
+    <div id="attachmentPreview" class="attachment-preview">
+      <div class="preview-card">
+        <div id="img1Wrap" class="thumb-wrap" style="display:none;">
+          <img id="previewImg1" src="" alt="الشخص الأول" />
+          <span class="thumb-tag">الشخص 1</span>
+        </div>
+        <div id="img2Wrap" class="thumb-wrap" style="display:none;">
+          <img id="previewImg2" src="" alt="الشخص الثاني" />
+          <span class="thumb-tag">الشخص 2</span>
+        </div>
+        <button id="addPersonBtn" class="add-person-btn" type="button">+ إضافة شخص</button>
+        <span id="previewFileLabel" style="display:none; font-size:0.85rem; color:var(--accent);"></span>
+        <button id="removeAttachBtn" class="remove-attach-btn" type="button" title="إزالة">✕</button>
+      </div>
+    </div>
+
+    <div class="composer">
+      <textarea id="promptInput" rows="1" placeholder="اسأل Gemini"></textarea>
+      <div class="composer-bar">
+        <div class="bar-side">
+          <button id="plusBtn" class="circle-btn" type="button" title="إضافة">+</button>
+          <button id="toolsBtn" class="tools-toggle-btn" type="button" title="الأدوات">-o-</button>
+          <button id="modePill" class="mode-pill" type="button">المتكيّف</button>
+        </div>
+        <div class="bar-side">
+          <button id="micBtn" class="circle-btn" type="button" title="إدخال صوتي">🎙️</button>
+          <button id="sendBtn" class="send-btn" type="button">إرسال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const overlay = document.getElementById('overlay');
+    const accountModal = document.getElementById('accountModal');
+    const sideDrawer = document.getElementById('sideDrawer');
+    const plusSheet = document.getElementById('plusSheet');
+    const toolsSheet = document.getElementById('toolsSheet');
+    const promptInput = document.getElementById('promptInput');
+    const chatStream = document.getElementById('chatStream');
+    const emptyState = document.getElementById('emptyState');
+    const modePill = document.getElementById('modePill');
+    const historyList = document.getElementById('historyList');
+
+    const cameraInput = document.getElementById('cameraInput');
+    const galleryInput = document.getElementById('galleryInput');
+    const secondPersonInput = document.getElementById('secondPersonInput');
+    const fileInput = document.getElementById('fileInput');
+
+    const attachmentPreview = document.getElementById('attachmentPreview');
+    const img1Wrap = document.getElementById('img1Wrap');
+    const img2Wrap = document.getElementById('img2Wrap');
+    const previewImg1 = document.getElementById('previewImg1');
+    const previewImg2 = document.getElementById('previewImg2');
+    const addPersonBtn = document.getElementById('addPersonBtn');
+    const previewFileLabel = document.getElementById('previewFileLabel');
+
+    let currentMode = 'المتكيّف';
+    let isPro = localStorage.getItem('gemini_pro') === '1';
+    let savedUser = JSON.parse(localStorage.getItem('gemini_user') || 'null');
+    let chats = JSON.parse(localStorage.getItem('gemini_chats') || '[]');
+    let currentChat = [];
+
+    let attachedImage1 = null;
+    let attachedImage2 = null;
+    let attachedFile = null;
+
+    function closeAllSheets() {
+      overlay.classList.remove('open');
+      accountModal.classList.remove('open');
+      sideDrawer.classList.remove('open');
+      plusSheet.classList.remove('open');
+      toolsSheet.classList.remove('open');
+    }
+
+    overlay.addEventListener('click', closeAllSheets);
+
+    document.getElementById('avatarBtn').onclick = () => { closeAllSheets(); overlay.classList.add('open'); accountModal.classList.add('open'); };
+    document.getElementById('closeAccountBtn').onclick = closeAllSheets;
+
+    document.getElementById('menuBtn').onclick = () => { closeAllSheets(); renderHistory(); overlay.classList.add('open'); sideDrawer.classList.add('open'); };
+    document.getElementById('closeDrawerBtn').onclick = closeAllSheets;
+
+    document.getElementById('plusBtn').onclick = () => { closeAllSheets(); overlay.classList.add('open'); plusSheet.classList.add('open'); };
+    document.getElementById('toolsBtn').onclick = () => { closeAllSheets(); overlay.classList.add('open'); toolsSheet.classList.add('open'); };
+    modePill.onclick = () => { closeAllSheets(); overlay.classList.add('open'); toolsSheet.classList.add('open'); };
+
+    if (localStorage.getItem('gemini_theme') === 'light') {
+      document.body.classList.add('light');
+      document.getElementById('themeStateText').textContent = 'فاتح';
+    }
+
+    document.getElementById('toggleThemeRowBtn').onclick = () => {
+      document.body.classList.toggle('light');
+      const isLight = document.body.classList.contains('light');
+      document.getElementById('themeStateText').textContent = isLight ? 'فاتح' : 'داكن';
+      localStorage.setItem('gemini_theme', isLight ? 'light' : 'dark');
+    };
+
+    function updateProUI() {
+      const badge = document.getElementById('tierBadge');
+      const stateText = document.getElementById('proStateText');
+      if (isPro) {
+        badge.textContent = 'PRO';
+        badge.classList.add('active');
+        stateText.textContent = 'مفعّل ✓';
+      } else {
+        badge.textContent = 'FREE';
+        badge.classList.remove('active');
+        stateText.textContent = 'غير مفعّل';
+      }
+    }
+    updateProUI();
+
+    document.getElementById('toggleProRowBtn').onclick = () => {
+      document.getElementById('proBox').classList.toggle('open');
+    };
+
+    document.getElementById('upsellUpgradeBtn').onclick = () => {
+      closeAllSheets();
+      overlay.classList.add('open');
+      accountModal.classList.add('open');
+      document.getElementById('proBox').classList.add('open');
+    };
+
+    document.getElementById('verifyProBtn').onclick = () => {
+      const code = document.getElementById('proCodeInput').value.trim();
+      const msg = document.getElementById('proMsg');
+      if (code.length >= 4) {
+        isPro = true;
+        localStorage.setItem('gemini_pro', '1');
+        updateProUI();
+        msg.textContent = 'تمت الترقية إلى Pro بنجاح!';
+      } else {
+        msg.textContent = 'الرجاء إدخال رمز صحيح (4 أحرف على الأقل).';
+      }
+    };
+
+    function applyUserUI(user) {
+      if (user && user.name) {
+        const letter = user.name[0];
+        document.getElementById('avatarBtn').textContent = letter;
+        document.getElementById('miniAvatar').textContent = letter;
+        document.getElementById('bigAvatar').textContent = letter;
+        document.getElementById('heroTitle').textContent = 'مرحباً، ' + user.name;
+        document.getElementById('greetingSub').textContent = 'مرحباً ' + user.name;
+        document.getElementById('accountSubtitle').textContent = 'حساب نشط';
+        document.getElementById('accountStatusText').textContent = 'الحساب محفوظ محلياً';
+      } else {
+        document.getElementById('avatarBtn').textContent = 'ح';
+        document.getElementById('miniAvatar').textContent = 'ح';
+        document.getElementById('bigAvatar').textContent = 'ح';
+        document.getElementById('heroTitle').textContent = 'مرحباً';
+        document.getElementById('greetingSub').textContent = 'مرحباً';
+        document.getElementById('accountSubtitle').textContent = 'حساب الزائر';
+        document.getElementById('accountStatusText').textContent = '';
+      }
+    }
+    applyUserUI(savedUser);
+
+    document.getElementById('openAccountBtn').onclick = () => {
+      const name = prompt('أدخل اسمك:', savedUser ? savedUser.name : 'حاجب');
+      if (name && name.trim()) {
+        savedUser = { name: name.trim() };
+        localStorage.setItem('gemini_user', JSON.stringify(savedUser));
+        applyUserUI(savedUser);
+      }
+    };
+
+    document.getElementById('closeAccountSessionBtn').onclick = () => {
+      savedUser = null;
+      localStorage.removeItem('gemini_user');
+      applyUserUI(null);
+      document.getElementById('accountStatusText').textContent = 'تم إغلاق الحساب';
+    };
+
+    function refreshPreviewUI() {
+      if (attachedImage1) {
+        previewImg1.src = attachedImage1;
+        img1Wrap.style.display = 'flex';
+      } else {
+        previewImg1.src = '';
+        img1Wrap.style.display = 'none';
+      }
+
+      if (attachedImage2) {
+        previewImg2.src = attachedImage2;
+        img2Wrap.style.display = 'flex';
+      } else {
+        previewImg2.src = '';
+        img2Wrap.style.display = 'none';
+      }
+
+      // إظهار زر إضافة شخص إذا كانت هناك صورة أولى ولم يُضف شخص ثانٍ بعد
+      addPersonBtn.style.display = (attachedImage1 && !attachedImage2) ? 'inline-block' : 'none';
+
+      const hasAny = attachedImage1 || attachedImage2 || attachedFile;
+      attachmentPreview.style.display = hasAny ? 'block' : 'none';
+    }
+
+    function clearAttachment() {
+      attachedImage1 = null;
+      attachedImage2 = null;
+      attachedFile = null;
+      cameraInput.value = '';
+      galleryInput.value = '';
+      secondPersonInput.value = '';
+      fileInput.value = '';
+      previewFileLabel.textContent = '';
+      previewFileLabel.style.display = 'none';
+      refreshPreviewUI();
+    }
+
+    document.getElementById('removeAttachBtn').onclick = clearAttachment;
+
+    function handlePrimaryImageFile(file, defaultPrompt) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        attachedFile = null;
+        previewFileLabel.style.display = 'none';
+        attachedImage1 = reader.result;
+        refreshPreviewUI();
+        if (!promptInput.value.trim() && defaultPrompt) {
+          promptInput.value = defaultPrompt;
+        }
+        promptInput.focus();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleSecondPersonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (!attachedImage1) {
+          attachedImage1 = reader.result;
+        } else {
+          attachedImage2 = reader.result;
+        }
+        refreshPreviewUI();
+        promptInput.focus();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    addPersonBtn.onclick = () => secondPersonInput.click();
+    document.getElementById('actionAddPerson').onclick = () => {
+      closeAllSheets();
+      secondPersonInput.click();
+    };
+
+    secondPersonInput.onchange = (e) => handleSecondPersonFile(e.target.files[0]);
+
+    document.getElementById('actionCamera').onclick = () => { closeAllSheets(); cameraInput.click(); };
+    document.getElementById('actionGallery').onclick = () => { closeAllSheets(); galleryInput.click(); };
+    document.getElementById('chipImageBtn').onclick = () => { galleryInput.click(); };
+
+    cameraInput.onchange = (e) => handlePrimaryImageFile(e.target.files[0], 'صممها قالب تهنئة أنيق: ');
+    galleryInput.onchange = (e) => handlePrimaryImageFile(e.target.files[0], 'صممها قالب تهنئة مع الحفاظ على الملامح الأصلية: ');
+
+    function openFilePicker(prefixPrompt) {
+      closeAllSheets();
+      fileInput.dataset.prefix = prefixPrompt || '';
+      fileInput.click();
+    }
+
+    document.getElementById('actionFiles').onclick = () => openFilePicker('حلّل محتوى الملف التالي: ');
+    document.getElementById('actionDrive').onclick = () => openFilePicker('لخّص مستند Google Drive التالي: ');
+    document.getElementById('actionNotebook').onclick = () => openFilePicker('رتّب ملاحظات دراسية من الملف التالي بأسلوب NotebookLM: ');
+
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.type.startsWith('image/')) {
+        handlePrimaryImageFile(file, fileInput.dataset.prefix);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        clearAttachment();
+        const textContent = typeof reader.result === 'string' ? reader.result.slice(0, 3000) : '';
+        attachedFile = { name: file.name, content: textContent };
+        previewFileLabel.textContent = '📎 ' + file.name;
+        previewFileLabel.style.display = 'inline-block';
+        attachmentPreview.style.display = 'block';
+        if (!promptInput.value.trim() && fileInput.dataset.prefix) {
+          promptInput.value = fileInput.dataset.prefix;
+        }
+        promptInput.focus();
+      };
+      reader.readAsText(file);
+    };
+
+    document.querySelectorAll('.model-choice').forEach(btn => {
+      btn.onclick = () => {
+        currentMode = btn.dataset.mode;
+        modePill.textContent = currentMode;
+        document.querySelectorAll('.radio-dot').forEach(d => d.classList.remove('selected'));
+        btn.querySelector('.radio-dot').classList.add('selected');
+        closeAllSheets();
+      };
+    });
+
+    document.querySelectorAll('.chip-btn[data-prompt]').forEach(btn => {
+      btn.onclick = () => {
+        promptInput.value = btn.dataset.prompt;
+        promptInput.focus();
+      };
+    });
+
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + 'px';
+    });
+
+    function detectDesignOptions(promptText) {
+      const t = (promptText || '').toLowerCase();
+
+      let outfit = null;
+      if (t.includes('بدل') || t.includes('رسمي') || t.includes('كرافت') || t.includes('ربط')) {
+        outfit = { type: 'suit', label: 'إطلالة رسمية (بدلة وربطة عنق)' };
+      } else if (t.includes('بشت') || t.includes('شال') || t.includes('مشلح') || t.includes('تراثي') || t.includes('ثوب') || t.includes('جنبي')) {
+        outfit = { type: 'bisht', label: 'إطلالة ملكية (بشت/شال مطرّز بالذهبي)' };
+      } else if (t.includes('تخرج') || t.includes('روب') || t.includes('قبعة') || t.includes('وشاح')) {
+        outfit = { type: 'grad', label: 'إطلالة تخرج (وشاح وقبعة تخرج)' };
+      } else if (t.includes('رياض') || t.includes('تيشيرت') || t.includes('طقم') || t.includes('نادي')) {
+        outfit = { type: 'sport', label: 'إطلالة رياضية' };
+      }
+
+      if (t.includes('دعوة') || t.includes('تشرف') || t.includes('حضور')) {
+        return {
+          themeName: 'بطاقة دعوة فاخرة',
+          bg1: '#1c1917',
+          bg2: '#0c0a09',
+          accent: '#e6c280',
+          textColor: '#ffffff',
+          subColor: '#e7e5e4',
+          badge: 'بطاقة دعوة خاصة',
+          headline: 'يسرّنا دعوتكم',
+          subtitle: promptText.trim(),
+          outfit
+        };
+      }
+      if (t.includes('داكن') || t.includes('ذهبي') || t.includes('ملكي') || t.includes('فخم')) {
+        return {
+          themeName: 'تصميم داكن وذهبي (VIP)',
+          bg1: '#141414',
+          bg2: '#050505',
+          accent: '#d4af37',
+          textColor: '#ffffff',
+          subColor: '#f3e5ab',
+          badge: 'إصدار خاص',
+          headline: 'تهنئة ملكية',
+          subtitle: promptText.trim(),
+          outfit
+        };
+      }
+      if (t.includes('زواج') || t.includes('خطوب') || t.includes('عرس') || t.includes('زفاف') || t.includes('ملكه') || t.includes('ملكة')) {
+        return {
+          themeName: 'قالب زواج وخطوبة ملكي',
+          bg1: '#2b1024',
+          bg2: '#0f0712',
+          accent: '#f5c27b',
+          textColor: '#ffffff',
+          subColor: '#fce7f3',
+          badge: 'أفراح ومسرات',
+          headline: 'ألف مبروك الزواج',
+          subtitle: promptText.trim(),
+          outfit
+        };
+      }
+      if (t.includes('تخرج') || t.includes('نجاح') || t.includes('تفوق')) {
+        return {
+          themeName: 'قالب تخرج ونجاح',
+          bg1: '#0b2545',
+          bg2: '#061121',
+          accent: '#ffd166',
+          textColor: '#ffffff',
+          subColor: '#e0fbfc',
+          badge: 'تهنئة بالنجاح',
+          headline: 'ألف مبروك التخرج',
+          subtitle: promptText.trim(),
+          outfit: outfit || { type: 'grad', label: 'إطلالة تخرج (وشاح تخرج)' }
+        };
+      }
+      if (t.includes('رسمي') || t.includes('بورتريه') || t.includes('شخصي')) {
+        return {
+          themeName: 'قالب رسمي احترافي',
+          bg1: '#1e293b',
+          bg2: '#0f172a',
+          accent: '#94a3b8',
+          textColor: '#ffffff',
+          subColor: '#cbd5e1',
+          badge: 'بورتريه رسمي',
+          headline: 'إطلالة مميزة',
+          subtitle: promptText.trim(),
+          outfit: outfit || { type: 'suit', label: 'إطلالة رسمية (بدلة وربطة عنق)' }
+        };
+      }
+      if (t.includes('فاتح') || t.includes('ابيض') || t.includes('أبيض') || t.includes('ناعم')) {
+        return {
+          themeName: 'قالب أبيض وذهبي ناعم',
+          bg1: '#f8fafc',
+          bg2: '#e2e8f0',
+          accent: '#b45309',
+          textColor: '#0f172a',
+          subColor: '#334155',
+          badge: 'تهنئة خاصة',
+          headline: 'ألف مبروك',
+          subtitle: promptText.trim(),
+          outfit
+        };
+      }
+      if (t.includes('ميلاد') || t.includes('عيد')) {
+        return {
+          themeName: 'قالب احتفالي',
+          bg1: '#1b263b',
+          bg2: '#0d1321',
+          accent: '#72efdd',
+          textColor: '#ffffff',
+          subColor: '#e0fbfc',
+          badge: 'مناسبة سعيدة',
+          headline: 'كل عام وأنتم بخير',
+          subtitle: promptText.trim(),
+          outfit
+        };
+      }
+
+      return {
+        themeName: 'قالب تهنئة عصري',
+        bg1: '#14213d',
+        bg2: '#090d16',
+        accent: '#fca311',
+        textColor: '#ffffff',
+        subColor: '#f1f5f9',
+        badge: 'تصميم خاص',
+        headline: 'تهانينا القلبية',
+        subtitle: promptText.trim(),
+        outfit
+      };
+    }
+
+    function drawSinglePhotoInBox(ctx, img, boxX, boxY, boxW, boxH, radius, accentColor, outfitType) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+      ctx.clip();
+
+      const imgRatio = img.width / img.height;
+      const boxRatio = boxW / boxH;
+      let drawW, drawH, drawX, drawY;
+      if (imgRatio > boxRatio) {
+        drawH = boxH;
+        drawW = img.width * (boxH / img.height);
+        drawX = boxX - (drawW - boxW) / 2;
+        drawY = boxY;
+      } else {
+        drawW = boxW;
+        drawH = img.height * (boxW / img.width);
+        drawX = boxX;
+        drawY = boxY - (drawH - boxH) / 2;
+      }
+      ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      if (outfitType) {
+        const cx = boxX + boxW / 2;
+        const bottomY = boxY + boxH;
+        const scale = Math.min(boxW / 760, 1);
+
+        if (outfitType === 'suit') {
+          const collarY = bottomY - 145 * scale;
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 30 * scale, bottomY);
+          ctx.quadraticCurveTo(cx - 120 * scale, collarY - 10 * scale, cx - 45 * scale, collarY);
+          ctx.lineTo(cx + 45 * scale, collarY);
+          ctx.quadraticCurveTo(cx + 120 * scale, collarY - 10 * scale, boxX + boxW - 30 * scale, bottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(cx - 48 * scale, collarY);
+          ctx.lineTo(cx, bottomY - 15 * scale);
+          ctx.lineTo(cx + 48 * scale, collarY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#991b1b';
+          ctx.beginPath();
+          ctx.moveTo(cx - 14 * scale, collarY + 8 * scale);
+          ctx.lineTo(cx + 14 * scale, collarY + 8 * scale);
+          ctx.lineTo(cx + 22 * scale, bottomY);
+          ctx.lineTo(cx - 22 * scale, bottomY);
+          ctx.closePath();
+          ctx.fill();
+        } else if (outfitType === 'bisht') {
+          const shoulderY = bottomY - 155 * scale;
+          ctx.fillStyle = '#1c1917';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 15 * scale, bottomY);
+          ctx.quadraticCurveTo(cx - 130 * scale, shoulderY, cx - 55 * scale, shoulderY + 10 * scale);
+          ctx.lineTo(cx + 55 * scale, shoulderY + 10 * scale);
+          ctx.quadraticCurveTo(cx + 130 * scale, shoulderY, boxX + boxW - 15 * scale, bottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = '#eab308';
+          ctx.lineWidth = Math.max(5, 10 * scale);
+          ctx.beginPath();
+          ctx.moveTo(cx - 52 * scale, shoulderY + 12 * scale);
+          ctx.lineTo(cx - 35 * scale, bottomY);
+          ctx.moveTo(cx + 52 * scale, shoulderY + 12 * scale);
+          ctx.lineTo(cx + 35 * scale, bottomY);
+          ctx.stroke();
+        } else if (outfitType === 'grad') {
+          const shoulderY = bottomY - 140 * scale;
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 25 * scale, bottomY);
+          ctx.quadraticCurveTo(cx - 110 * scale, shoulderY, cx - 50 * scale, shoulderY + 5 * scale);
+          ctx.lineTo(cx + 50 * scale, shoulderY + 5 * scale);
+          ctx.quadraticCurveTo(cx + 110 * scale, shoulderY, boxX + boxW - 25 * scale, bottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(cx - 85 * scale, shoulderY + 18 * scale, 32 * scale, 130 * scale);
+          ctx.fillRect(cx + 53 * scale, shoulderY + 18 * scale, 32 * scale, 130 * scale);
+        } else if (outfitType === 'sport') {
+          const collarY = bottomY - 130 * scale;
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 35 * scale, bottomY);
+          ctx.quadraticCurveTo(cx, collarY + 25 * scale, boxX + boxW - 35 * scale, bottomY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+      ctx.stroke();
+    }
+
+    function loadImageObj(src) {
+      return new Promise((resolve) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.src = src;
+      });
+    }
+
+    async function renderDesignedCard(imgSrc1, imgSrc2, promptText) {
+      const opts = detectDesignOptions(promptText);
+      const canvas = document.createElement('canvas');
+      const W = 1080;
+      const H = 1350;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, opts.bg1);
+      grad.addColorStop(1, opts.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = opts.accent;
+      ctx.beginPath();
+      ctx.arc(W * 0.85, H * 0.16, 220, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(W * 0.15, H * 0.84, 260, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = opts.accent;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(54, 54, W - 108, H - 108);
+
+      ctx.fillStyle = opts.accent;
+      ctx.font = 'bold 34px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(opts.badge, W / 2, 125);
+
+      ctx.fillStyle = opts.textColor;
+      ctx.font = 'bold 64px system-ui, sans-serif';
+      ctx.fillText(opts.headline, W / 2, 205);
+
+      const img1 = await loadImageObj(imgSrc1);
+      const boxY = 265;
+      const boxH = 710;
+      const outfitType = opts.outfit ? opts.outfit.type : null;
+
+      if (imgSrc2) {
+        const img2 = await loadImageObj(imgSrc2);
+        const gap = 36;
+        const singleW = (W - 180 - gap) / 2;
+        const leftX = 90;
+        const rightX = leftX + singleW + gap;
+
+        drawSinglePhotoInBox(ctx, img1, leftX, boxY, singleW, boxH, 32, opts.accent, outfitType);
+        drawSinglePhotoInBox(ctx, img2, rightX, boxY, singleW, boxH, 32, opts.accent, outfitType);
+      } else {
+        const boxX = 160;
+        const boxW = W - 320;
+        drawSinglePhotoInBox(ctx, img1, boxX, boxY, boxW, boxH, 38, opts.accent, outfitType);
+      }
+
+      ctx.fillStyle = opts.subColor;
+      ctx.font = '500 36px system-ui, sans-serif';
+      const cleanSub = opts.subtitle
+        .replace(/^تصميم وتعديل صورة مع الحفاظ على الملامح الأصلية:\s*/i, '')
+        .replace(/^صممها قالب تهنئة[^:]*:\s*/i, '')
+        .trim() || 'مع أطيب الأمنيات بدوام التوفيق والسعادة';
+
+      const words = cleanSub.split(' ');
+      let line = '';
+      let yPos = 1065;
+      const maxWidth = W - 150;
+
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && line !== '') {
+          ctx.fillText(line.trim(), W / 2, yPos);
+          line = words[i] + ' ';
+          yPos += 52;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line.trim()) {
+        ctx.fillText(line.trim(), W / 2, yPos);
+      }
+
+      return {
+        dataUrl: canvas.toDataURL('image/png'),
+        themeName: opts.themeName,
+        outfitLabel: opts.outfit ? opts.outfit.label : null,
+        hasTwoPeople: Boolean(imgSrc2)
+      };
+    }
+
+    function appendTurn(role, text, meta = '', imgSrc = null, fileName = null, downloadUrl = null, extraImgSrc = null) {
+      emptyState.style.display = 'none';
+      const div = document.createElement('div');
+      div.className = 'turn ' + role;
+
+      if (imgSrc && extraImgSrc) {
+        const row = document.createElement('div');
+        row.className = 'user-imgs-row';
+        const i1 = document.createElement('img');
+        i1.src = imgSrc;
+        i1.className = 'chat-img';
+        const i2 = document.createElement('img');
+        i2.src = extraImgSrc;
+        i2.className = 'chat-img';
+        row.appendChild(i1);
+        row.appendChild(i2);
+        div.appendChild(row);
+      } else if (imgSrc) {
+        const img = document.createElement('img');
+        img.src = imgSrc;
+        img.className = 'chat-img';
+        div.appendChild(img);
+      }
+
+      if (fileName) {
+        const badge = document.createElement('div');
+        badge.className = 'file-badge';
+        badge.textContent = '📎 ' + fileName;
+        div.appendChild(badge);
+      }
+
+      if (text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        div.appendChild(span);
+      }
+
+      if (downloadUrl) {
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = 'design-' + Date.now() + '.png';
+        a.className = 'download-design-btn';
+        a.textContent = '⬇ تحميل التصميم';
+        div.appendChild(a);
+      }
+
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'bot-meta';
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+
+      chatStream.appendChild(div);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    async function handleSend() {
+      const text = promptInput.value.trim();
+      if (!text && !attachedImage1 && !attachedImage2 && !attachedFile) return;
+
+      const msgImg1 = attachedImage1;
+      const msgImg2 = attachedImage2;
+      const msgFile = attachedFile;
+
+      appendTurn('user', text, '', msgImg1, msgFile ? msgFile.name : null, null, msgImg2);
+      currentChat.push({
+        role: 'user',
+        text,
+        img: msgImg1,
+        extraImg: msgImg2,
+        fileName: msgFile ? msgFile.name : null
+      });
+
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+      clearAttachment();
+
+      if (msgImg1) {
+        const designed = await renderDesignedCard(msgImg1, msgImg2, text);
+        const peopleNote = designed.hasTwoPeople ? '\n• الأشخاص: تم دمج شخصين في التصميم' : '';
+        const outfitNote = designed.outfitLabel ? `\n• اللباس/الإطلالة: ${designed.outfitLabel}` : '';
+        const replyText = `تم تصميم الصورة بنجاح:\n• القالب: ${designed.themeName}${peopleNote}${outfitNote}\n• الحفاظ على الملامح الأصلية بدون أي علامات مائية.`;
+        appendTurn('bot', replyText, `Gemini • ${currentMode}`, designed.dataUrl, null, designed.dataUrl, null);
+        currentChat.push({
+          role: 'bot',
+          text: replyText,
+          img: designed.dataUrl,
+          downloadUrl: designed.dataUrl
+        });
+        saveCurrentChat();
+        return;
+      }
+
+      setTimeout(() => {
+        let reply = `تم استلام رسالتك في وضع (${currentMode}):\n"${text}"`;
+        if (msgFile) {
+          const preview = msgFile.content ? `\n\nمقتطف من الملف:\n${msgFile.content.slice(0, 250)}...` : '';
+          reply = `تم قراءة الملف (${msgFile.name}) بنجاح في وضع (${currentMode}).${preview}`;
+        }
+        appendTurn('bot', reply, `Gemini • ${currentMode}`);
+        currentChat.push({ role: 'bot', text: reply });
+        saveCurrentChat();
+      }, 300);
+    }
+
+    document.getElementById('sendBtn').onclick = handleSend;
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    function saveCurrentChat() {
+      if (!currentChat.length) return;
+      const firstMsg = currentChat[0];
+      const title = (firstMsg.text || (firstMsg.img ? 'صورة مرفقة' : firstMsg.fileName) || 'محادثة').slice(0, 35);
+      if (chats.length && chats[0].active) {
+        chats[0].messages = currentChat;
+      } else {
+        chats.forEach(c => c.active = false);
+        chats.unshift({ id: Date.now(), title, messages: currentChat, active: true });
+      }
+      try {
+        localStorage.setItem('gemini_chats', JSON.stringify(chats));
+      } catch (err) {
+        const slimChats = chats.map(c => ({
+          ...c,
+          messages: c.messages.map(m => ({ ...m, img: null, extraImg: null, downloadUrl: null }))
+        }));
+        localStorage.setItem('gemini_chats', JSON.stringify(slimChats));
+      }
+    }
+
+    function startNewChat() {
+      chats.forEach(c => c.active = false);
+      currentChat = [];
+      clearAttachment();
+      chatStream.innerHTML = '';
+      emptyState.style.display = 'flex';
+      chatStream.appendChild(emptyState);
+      closeAllSheets();
+    }
+
+    document.getElementById('drawerNewChatBtn').onclick = startNewChat;
+    document.getElementById('newChatFromAccountBtn').onclick = startNewChat;
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (!chats.length) {
+        historyList.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px;">لا توجد محادثات محفوظة.</div>';
+        return;
+      }
+      chats.forEach(chat => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.textContent = chat.title;
+        item.onclick = () => {
+          chatStream.innerHTML = '';
+          chat.messages.forEach(m => appendTurn(m.role, m.text, m.role === 'bot' ? 'Gemini' : '', m.img, m.fileName, m.downloadUrl, m.extraImg));
+          currentChat = chat.messages;
+          closeAllSheets();
+        };
+        historyList.appendChild(item);
+      });
+    }
+
+    document.getElementById('openHistoryFromModalBtn').onclick = () => {
+      closeAllSheets();
+      renderHistory();
+      overlay.classList.add('open');
+      sideDrawer.classList.add('open');
+    };
+
+    document.getElementById('clearHistoryRowBtn').onclick = () => {
+      localStorage.removeItem('gemini_chats');
+      chats = [];
+      startNewChat();
+    };
+
+    const micBtn = document.getElementById('micBtn');
+    micBtn.onclick = () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('المتصفح لا يدعم الإدخال الصوتي المباشر.');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ar-SA';
+      micBtn.classList.add('recording');
+      recognition.onresult = (e) => {
+        promptInput.value += (promptInput.value ? ' ' : '') + e.results[0][0].transcript;
+      };
+      recognition.onend = () => micBtn.classList.remove('recording');
+      recognition.onerror = () => micBtn.classList.remove('recording');
+      recognition.start();
+    };
+  </script>
+</body>
+</html>
