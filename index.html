@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #1e1f20;
+      --surface-2: #282a2c;
+      --text: #e3e3e3;
+      --muted: #c4c7c5;
+      --accent: #a8c7fa;
+      --send: #4c8df6;
+      --send-text: #0b192c;
+      --border: rgba(227, 227, 227, 0.14);
+      --avatar-bg: #1a73e8;
+    }
+
+    body.light {
+      --bg: #ffffff;
+      --surface: #f0f4f9;
+      --surface-2: #e3e8ef;
+      --text: #1f1f1f;
+      --muted: #444746;
+      --accent: #1a73e8;
+      --send: #1a73e8;
+      --send-text: #ffffff;
+      --border: rgba(31, 31, 31, 0.12);
+      --avatar-bg: #1a73e8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .avatar-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--avatar-bg);
+      color: #ffffff;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .top-center {
+      font-size: 1.25rem;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pro-badge {
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .pro-badge.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { background: var(--surface); }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 40;
+    }
+
+    .overlay.open { display: block; }
+
+    .account-modal {
+      display: none;
+      position: fixed;
+      inset: 10px;
+      z-index: 50;
+      background: #131314;
+      color: #e3e3e3;
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      padding: 14px 16px 22px;
+      overflow-y: auto;
+    }
+
+    body.light .account-modal {
+      background: #f8fafd;
+      color: #1f1f1f;
+    }
+
+    .account-modal.open { display: block; }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .hero-account {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .big-avatar {
+      width: 66px;
+      height: 66px;
+      border-radius: 999px;
+      background: var(--avatar-bg);
+      color: #fff;
+      font-size: 1.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .account-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .account-pill-btn {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .account-primary-btn {
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 9px 20px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .sheet-card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 4px 0;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .sheet-row {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: right;
+    }
+
+    .sheet-row:last-child { border-bottom: none; }
+    .sheet-row:hover { background: var(--surface-2); }
+
+    .pro-box {
+      display: none;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pro-box.open { display: flex; }
+
+    .pro-box input {
+      flex: 1;
+      min-width: 160px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-family: inherit;
+    }
+
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      left: -290px;
+      width: 280px;
+      max-width: 82vw;
+      height: 100%;
+      background: #131314;
+      border-right: 1px solid var(--border);
+      z-index: 50;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: left 0.2s ease;
+    }
+
+    body.light .side-drawer { background: #ffffff; }
+    .side-drawer.open { left: 0; }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .history-item:hover { color: var(--text); }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .greeting-block {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .greeting-sub {
+      color: var(--muted);
+      font-size: 1.05rem;
+      font-weight: 500;
+    }
+
+    .greeting-title {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 1.25;
+      font-weight: 500;
+    }
+
+    .chips-col {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .chip-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: none;
+      border-radius: 16px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover { background: var(--surface-2); }
+
+    .turn {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .turn.user {
+      align-self: flex-start;
+      background: var(--surface);
+      padding: 10px 15px;
+      border-radius: 18px;
+      max-width: 88%;
+    }
+
+    .turn.bot { padding: 4px 2px; line-height: 1.7; }
+
+    .bot-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .chat-img {
+      max-width: 230px;
+      max-height: 230px;
+      border-radius: 12px;
+      display: block;
+      margin-bottom: 4px;
+      object-fit: cover;
+    }
+
+    .file-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .bottom-sheet {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: #1e1f20;
+      color: #e3e3e3;
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+      padding: 10px 18px 24px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+
+    body.light .bottom-sheet {
+      background: #f0f4f9;
+      color: #1f1f1f;
+    }
+
+    .bottom-sheet.open { display: block; }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: 0.45;
+      margin: 0 auto 14px;
+    }
+
+    .sheet-section-title {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin: 8px 0 12px;
+    }
+
+    .sheet-action {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 13px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .sheet-action:hover { opacity: 0.85; }
+
+    .model-choice {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 10px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: right;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .model-choice strong { display: block; font-size: 1.05rem; font-weight: 500; margin-bottom: 2px; }
+    .model-choice span { display: block; font-size: 0.84rem; color: var(--muted); }
+
+    .radio-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: transparent;
+      flex-shrink: 0;
+    }
+
+    .radio-dot.selected {
+      background: #7cacf8;
+      border-color: #7cacf8;
+      color: #062e6f;
+      font-weight: 700;
+    }
+
+    .upsell-card {
+      margin-top: 16px;
+      padding: 12px;
+      background: var(--surface-2);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .upgrade-pill {
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .dock-wrap {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg);
+      padding: 6px 12px 14px;
+    }
+
+    .attachment-preview {
+      display: none;
+      max-width: 760px;
+      margin: 0 auto 8px;
+      padding: 4px 4px 0;
+    }
+
+    .preview-card {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 16px;
+    }
+
+    .preview-card img {
+      max-height: 90px;
+      max-width: 140px;
+      border-radius: 10px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .remove-attach-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .composer {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-radius: 28px;
+      padding: 14px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      resize: none;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.45;
+      max-height: 140px;
+      padding: 0;
+    }
+
+    textarea::placeholder {
+      color: var(--muted);
+    }
+
+    textarea:focus { outline: none; }
+
+    .composer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bar-side {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 1.2rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .circle-btn:hover { background: var(--surface-2); }
+
+    .circle-btn.recording {
+      background: #d93025;
+      color: #ffffff;
+    }
+
+    .tools-toggle-btn {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+
+    .tools-toggle-btn:hover { background: var(--surface-2); }
+
+    .mode-pill {
+      background: var(--surface-2);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .send-btn {
+      background: var(--send);
+      color: var(--send-text);
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .send-btn:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <!-- مدخلات الملفات المخفية لفتح الكاميرا والمعرض والملفات -->
+  <input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+  <input id="galleryInput" type="file" accept="image/*" style="display:none;" />
+  <input id="fileInput" type="file" accept=".txt,.md,.csv,.json,.html,.css,.js,.py,.cpp,.c,.pdf,.doc,.docx,image/*" style="display:none;" />
+
+  <header>
+    <button id="avatarBtn" class="avatar-btn" type="button" title="الحساب">ح</button>
+    <div class="top-center">
+      <span>Gemini</span>
+      <span id="tierBadge" class="pro-badge">FREE</span>
+    </div>
+    <button id="menuBtn" class="icon-btn" type="button" title="المحادثات">☰</button>
+  </header>
+
+  <div id="overlay" class="overlay"></div>
+
+  <!-- نافذة الحساب -->
+  <section id="accountModal" class="account-modal">
+    <div class="modal-top">
+      <button id="closeAccountBtn" class="icon-btn" type="button">✕</button>
+      <span id="accountSubtitle">حساب الزائر</span>
+      <span id="miniAvatar" class="avatar-btn" style="width:24px;height:24px;font-size:0.75rem;">ح</span>
+    </div>
+
+    <div class="hero-account">
+      <div id="bigAvatar" class="big-avatar">ح</div>
+      <div id="heroTitle" style="font-size:1.35rem;font-weight:500;">مرحباً</div>
+
+      <div class="account-actions-row">
+        <button id="openAccountBtn" class="account-primary-btn" type="button">فتح حساب</button>
+        <button id="closeAccountSessionBtn" class="account-pill-btn" type="button">إغلاق الحساب</button>
+      </div>
+
+      <div id="accountStatusText" style="font-size:0.82rem;color:var(--accent);"></div>
+      <button id="newChatFromAccountBtn" class="account-pill-btn" type="button">محادثة جديدة</button>
+    </div>
+
+    <div class="sheet-card">
+      <button id="toggleProRowBtn" class="sheet-row" type="button">
+        <span>✦ ترقية إلى Pro</span>
+        <span id="proStateText">غير مفعّل</span>
+      </button>
+      <div id="proBox" class="pro-box">
+        <input id="proCodeInput" type="password" placeholder="أدخل رمز الترقية Pro..." />
+        <button id="verifyProBtn" class="send-btn" type="button">تفعيل</button>
+        <div id="proMsg" style="width:100%;font-size:0.8rem;color:var(--accent);"></div>
+      </div>
+    </div>
+
+    <div class="sheet-card">
+      <button id="openHistoryFromModalBtn" class="sheet-row" type="button">
+        <span>↺ نشاطك على تطبيقات Gemini</span>
+        <span>›</span>
+      </button>
+      <button id="toggleThemeRowBtn" class="sheet-row" type="button">
+        <span>◐ المظهر (داكن / فاتح)</span>
+        <span id="themeStateText">داكن</span>
+      </button>
+      <button id="clearHistoryRowBtn" class="sheet-row" type="button">
+        <span>🗑 مسح السجل المحلي</span>
+        <span>›</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- القائمة الجانبية للمحادثات -->
+  <aside id="sideDrawer" class="side-drawer">
+    <div class="drawer-head">
+      <span>المحادثات السابقة</span>
+      <button id="closeDrawerBtn" class="icon-btn" type="button">✕</button>
+    </div>
+    <button id="drawerNewChatBtn" class="chip-btn" type="button">+ محادثة جديدة</button>
+    <div id="historyList" class="history-list"></div>
+  </aside>
+
+  <!-- منطقة المحادثة الرئيسية -->
+  <main id="chatStream">
+    <div id="emptyState" class="greeting-block">
+      <div id="greetingSub" class="greeting-sub">مرحباً</div>
+      <h1 class="greeting-title">ما الذي يجول في خاطرك اليوم؟</h1>
+      <div class="chips-col">
+        <button class="chip-btn" type="button" data-prompt="اقترح لي أفكاراً سريعة وعملية لـ: ">🔮 اقتراحات لك</button>
+        <button id="chipImageBtn" class="chip-btn" type="button">🍌 إنشاء صورة</button>
+        <button class="chip-btn" type="button" data-prompt="اكتب فكرة وكلمات وموسيقى لـ: ">🎸 إنشاء موسيقى</button>
+        <button class="chip-btn" type="button" data-prompt="ساعدني في بناء وتطوير فكرة: ">بناء فكرة</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- القائمة السفلية لزر + -->
+  <div id="plusSheet" class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <button id="actionCamera" class="sheet-action" type="button">
+      <span>الكاميرا</span><span>📷</span>
+    </button>
+    <button id="actionGallery" class="sheet-action" type="button">
+      <span>معرض الصور</span><span>🖼</span>
+    </button>
+    <button id="actionFiles" class="sheet-action" type="button">
+      <span>الملفات</span><span>📎</span>
+    </button>
+    <button id="actionDrive" class="sheet-action" type="button">
+      <span>Google Drive</span><span>△</span>
+    </button>
+    <button id="actionNotebook" class="sheet-action" type="button">
+      <span>NotebookLM</span><span>◎</span>
+    </button>
+  </div>
+
+  <!-- القائمة السفلية لاختيار النموذج -->
+  <div id="toolsSheet" class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-section-title">يمكنك اختيار النموذج الذي يناسبك</div>
+
+    <button class="model-choice" type="button" data-mode="المتكيّف">
+      <div>
+        <strong>المتكيّف</strong>
+        <span>يتكيّف حسب احتياجاتك</span>
+      </div>
+      <span class="radio-dot selected">✓</span>
+    </button>
+
+    <button class="model-choice" type="button" data-mode="سريع">
+      <div>
+        <strong>سريع (Flash)</strong>
+        <span>إجابات سريعة للمهام اليومية</span>
+      </div>
+      <span class="radio-dot">✓</span>
+    </button>
+
+    <button class="model-choice" type="button" data-mode="تفكير عميق">
+      <div>
+        <strong>تفكير عميق (Pro)</strong>
+        <span>تحليل متقدم للبرمجة والرياضيات</span>
+      </div>
+      <span class="radio-dot">✓</span>
+    </button>
+
+    <div class="upsell-card">
+      <div style="font-size:0.85rem;">
+        <strong>Gemini Advanced</strong>
+        <div style="color:var(--muted);font-size:0.78rem;">احصل على أقصى قدرات الذكاء الاصطناعي</div>
+      </div>
+      <button id="upsellUpgradeBtn" class="upgrade-pill" type="button">ترقية</button>
+    </div>
+  </div>
+
+  <!-- شريط الإدخال السفلي -->
+  <div class="dock-wrap">
+    <!-- معاينة الصورة أو الملف المرفق قبل الإرسال -->
+    <div id="attachmentPreview" class="attachment-preview">
+      <div class="preview-card">
+        <img id="previewImg" src="" alt="معاينة" style="display:none;" />
+        <span id="previewFileLabel" style="display:none; font-size:0.85rem; color:var(--accent);"></span>
+        <button id="removeAttachBtn" class="remove-attach-btn" type="button" title="إزالة">✕</button>
+      </div>
+    </div>
+
+    <div class="composer">
+      <textarea id="promptInput" rows="1" placeholder="اسأل Gemini"></textarea>
+      <div class="composer-bar">
+        <div class="bar-side">
+          <button id="plusBtn" class="circle-btn" type="button" title="إضافة">+</button>
+          <button id="toolsBtn" class="tools-toggle-btn" type="button" title="الأدوات">-o-</button>
+          <button id="modePill" class="mode-pill" type="button">المتكيّف</button>
+        </div>
+        <div class="bar-side">
+          <button id="micBtn" class="circle-btn" type="button" title="إدخال صوتي">🎙️</button>
+          <button id="sendBtn" class="send-btn" type="button">إرسال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const overlay = document.getElementById('overlay');
+    const accountModal = document.getElementById('accountModal');
+    const sideDrawer = document.getElementById('sideDrawer');
+    const plusSheet = document.getElementById('plusSheet');
+    const toolsSheet = document.getElementById('toolsSheet');
+    const promptInput = document.getElementById('promptInput');
+    const chatStream = document.getElementById('chatStream');
+    const emptyState = document.getElementById('emptyState');
+    const modePill = document.getElementById('modePill');
+    const historyList = document.getElementById('historyList');
+
+    // عناصر المرفقات
+    const cameraInput = document.getElementById('cameraInput');
+    const galleryInput = document.getElementById('galleryInput');
+    const fileInput = document.getElementById('fileInput');
+    const attachmentPreview = document.getElementById('attachmentPreview');
+    const previewImg = document.getElementById('previewImg');
+    const previewFileLabel = document.getElementById('previewFileLabel');
+
+    let currentMode = 'المتكيّف';
+    let isPro = localStorage.getItem('gemini_pro') === '1';
+    let savedUser = JSON.parse(localStorage.getItem('gemini_user') || 'null');
+    let chats = JSON.parse(localStorage.getItem('gemini_chats') || '[]');
+    let currentChat = [];
+
+    let attachedImage = null;
+    let attachedFile = null; // { name, content }
+
+    function closeAllSheets() {
+      overlay.classList.remove('open');
+      accountModal.classList.remove('open');
+      sideDrawer.classList.remove('open');
+      plusSheet.classList.remove('open');
+      toolsSheet.classList.remove('open');
+    }
+
+    overlay.addEventListener('click', closeAllSheets);
+
+    // فتح/إغلاق النوافذ
+    document.getElementById('avatarBtn').onclick = () => { closeAllSheets(); overlay.classList.add('open'); accountModal.classList.add('open'); };
+    document.getElementById('closeAccountBtn').onclick = closeAllSheets;
+
+    document.getElementById('menuBtn').onclick = () => { closeAllSheets(); renderHistory(); overlay.classList.add('open'); sideDrawer.classList.add('open'); };
+    document.getElementById('closeDrawerBtn').onclick = closeAllSheets;
+
+    document.getElementById('plusBtn').onclick = () => { closeAllSheets(); overlay.classList.add('open'); plusSheet.classList.add('open'); };
+    document.getElementById('toolsBtn').onclick = () => { closeAllSheets(); overlay.classList.add('open'); toolsSheet.classList.add('open'); };
+    modePill.onclick = () => { closeAllSheets(); overlay.classList.add('open'); toolsSheet.classList.add('open'); };
+
+    // المظهر (داكن / فاتح)
+    if (localStorage.getItem('gemini_theme') === 'light') {
+      document.body.classList.add('light');
+      document.getElementById('themeStateText').textContent = 'فاتح';
+    }
+
+    document.getElementById('toggleThemeRowBtn').onclick = () => {
+      document.body.classList.toggle('light');
+      const isLight = document.body.classList.contains('light');
+      document.getElementById('themeStateText').textContent = isLight ? 'فاتح' : 'داكن';
+      localStorage.setItem('gemini_theme', isLight ? 'light' : 'dark');
+    };
+
+    // تفعيل Pro
+    function updateProUI() {
+      const badge = document.getElementById('tierBadge');
+      const stateText = document.getElementById('proStateText');
+      if (isPro) {
+        badge.textContent = 'PRO';
+        badge.classList.add('active');
+        stateText.textContent = 'مفعّل ✓';
+      } else {
+        badge.textContent = 'FREE';
+        badge.classList.remove('active');
+        stateText.textContent = 'غير مفعّل';
+      }
+    }
+    updateProUI();
+
+    document.getElementById('toggleProRowBtn').onclick = () => {
+      document.getElementById('proBox').classList.toggle('open');
+    };
+
+    document.getElementById('upsellUpgradeBtn').onclick = () => {
+      closeAllSheets();
+      overlay.classList.add('open');
+      accountModal.classList.add('open');
+      document.getElementById('proBox').classList.add('open');
+    };
+
+    document.getElementById('verifyProBtn').onclick = () => {
+      const code = document.getElementById('proCodeInput').value.trim();
+      const msg = document.getElementById('proMsg');
+      if (code.length >= 4) {
+        isPro = true;
+        localStorage.setItem('gemini_pro', '1');
+        updateProUI();
+        msg.textContent = 'تمت الترقية إلى Pro بنجاح!';
+      } else {
+        msg.textContent = 'الرجاء إدخال رمز صحيح (4 أحرف على الأقل).';
+      }
+    };
+
+    // إدارة الحساب المحلي
+    function applyUserUI(user) {
+      if (user && user.name) {
+        const letter = user.name[0];
+        document.getElementById('avatarBtn').textContent = letter;
+        document.getElementById('miniAvatar').textContent = letter;
+        document.getElementById('bigAvatar').textContent = letter;
+        document.getElementById('heroTitle').textContent = 'مرحباً، ' + user.name;
+        document.getElementById('greetingSub').textContent = 'مرحباً ' + user.name;
+        document.getElementById('accountSubtitle').textContent = 'حساب نشط';
+        document.getElementById('accountStatusText').textContent = 'الحساب محفوظ محلياً';
+      } else {
+        document.getElementById('avatarBtn').textContent = 'ح';
+        document.getElementById('miniAvatar').textContent = 'ح';
+        document.getElementById('bigAvatar').textContent = 'ح';
+        document.getElementById('heroTitle').textContent = 'مرحباً';
+        document.getElementById('greetingSub').textContent = 'مرحباً';
+        document.getElementById('accountSubtitle').textContent = 'حساب الزائر';
+        document.getElementById('accountStatusText').textContent = '';
+      }
+    }
+    applyUserUI(savedUser);
+
+    document.getElementById('openAccountBtn').onclick = () => {
+      const name = prompt('أدخل اسمك:', savedUser ? savedUser.name : 'حاجب');
+      if (name && name.trim()) {
+        savedUser = { name: name.trim() };
+        localStorage.setItem('gemini_user', JSON.stringify(savedUser));
+        applyUserUI(savedUser);
+      }
+    };
+
+    document.getElementById('closeAccountSessionBtn').onclick = () => {
+      savedUser = null;
+      localStorage.removeItem('gemini_user');
+      applyUserUI(null);
+      document.getElementById('accountStatusText').textContent = 'تم إغلاق الحساب';
+    };
+
+    // أوامر قائمة + (الكاميرا، معرض الصور، الملفات، Google Drive، NotebookLM)
+    function clearAttachment() {
+      attachedImage = null;
+      attachedFile = null;
+      cameraInput.value = '';
+      galleryInput.value = '';
+      fileInput.value = '';
+      previewImg.src = '';
+      previewImg.style.display = 'none';
+      previewFileLabel.textContent = '';
+      previewFileLabel.style.display = 'none';
+      attachmentPreview.style.display = 'none';
+    }
+
+    document.getElementById('removeAttachBtn').onclick = clearAttachment;
+
+    function handleImageFile(file, defaultPrompt) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        clearAttachment();
+        attachedImage = reader.result;
+        previewImg.src = attachedImage;
+        previewImg.style.display = 'block';
+        attachmentPreview.style.display = 'block';
+        if (!promptInput.value.trim() && defaultPrompt) {
+          promptInput.value = defaultPrompt;
+        }
+        promptInput.focus();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById('actionCamera').onclick = () => {
+      closeAllSheets();
+      cameraInput.click();
+    };
+
+    document.getElementById('actionGallery').onclick = () => {
+      closeAllSheets();
+      galleryInput.click();
+    };
+
+    document.getElementById('chipImageBtn').onclick = () => {
+      galleryInput.click();
+    };
+
+    cameraInput.onchange = (e) => handleImageFile(e.target.files[0], 'تحليل أو تعديل الصورة الملتقطة: ');
+    galleryInput.onchange = (e) => handleImageFile(e.target.files[0], 'تصميم وتعديل صورة مع الحفاظ على الملامح الأصلية: ');
+
+    function openFilePicker(prefixPrompt) {
+      closeAllSheets();
+      fileInput.dataset.prefix = prefixPrompt || '';
+      fileInput.click();
+    }
+
+    document.getElementById('actionFiles').onclick = () => openFilePicker('حلّل محتوى الملف التالي: ');
+    document.getElementById('actionDrive').onclick = () => openFilePicker('لخّص مستند Google Drive التالي: ');
+    document.getElementById('actionNotebook').onclick = () => openFilePicker('رتّب ملاحظات دراسية من الملف التالي بأسلوب NotebookLM: ');
+
+    fileInput.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (file.type.startsWith('image/')) {
+        handleImageFile(file, fileInput.dataset.prefix);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        clearAttachment();
+        const textContent = typeof reader.result === 'string' ? reader.result.slice(0, 3000) : '';
+        attachedFile = { name: file.name, content: textContent };
+        previewFileLabel.textContent = '📎 ' + file.name;
+        previewFileLabel.style.display = 'inline-block';
+        attachmentPreview.style.display = 'block';
+        if (!promptInput.value.trim() && fileInput.dataset.prefix) {
+          promptInput.value = fileInput.dataset.prefix;
+        }
+        promptInput.focus();
+      };
+      reader.readAsText(file);
+    };
+
+    // اختيار النموذج
+    document.querySelectorAll('.model-choice').forEach(btn => {
+      btn.onclick = () => {
+        currentMode = btn.dataset.mode;
+        modePill.textContent = currentMode;
+        document.querySelectorAll('.radio-dot').forEach(d => d.classList.remove('selected'));
+        btn.querySelector('.radio-dot').classList.add('selected');
+        closeAllSheets();
+      };
+    });
+
+    // الأزرار السريعة
+    document.querySelectorAll('.chip-btn[data-prompt]').forEach(btn => {
+      btn.onclick = () => {
+        promptInput.value = btn.dataset.prompt;
+        promptInput.focus();
+      };
+    });
+
+    // تمدد مربع النص تلقائياً
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + 'px';
+    });
+
+    // إضافة رسالة للشاشة
+    function appendTurn(role, text, meta = '', imgSrc = null, fileName = null) {
+      emptyState.style.display = 'none';
+      const div = document.createElement('div');
+      div.className = 'turn ' + role;
+
+      if (imgSrc) {
+        const img = document.createElement('img');
+        img.src = imgSrc;
+        img.className = 'chat-img';
+        div.appendChild(img);
+      }
+
+      if (fileName) {
+        const badge = document.createElement('div');
+        badge.className = 'file-badge';
+        badge.textContent = '📎 ' + fileName;
+        div.appendChild(badge);
+      }
+
+      if (text) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        div.appendChild(span);
+      }
+
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'bot-meta';
+        m.textContent = meta;
+        div.appendChild(m);
+      }
+
+      chatStream.appendChild(div);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    // إرسال الرسالة وتنفيذ الرد المحلي الذكي
+    function generateSmartLocalReply(text, img, file) {
+      if (img) {
+        return `تم استلام الصورة بنجاح في وضع (${currentMode}).\nالطلب: "${text || 'معالجة الصورة'}"\n\nالصورة جاهزة ومرفقة في سجل المحادثة المحلي. (للمعالجة السحابية بالذكاء الاصطناعي اربط الدالة بمفتاح API).`;
+      }
+      if (file) {
+        const preview = file.content ? `\n\nمقتطف من الملف:\n${file.content.slice(0, 250)}...` : '';
+        return `تم قراءة الملف (${file.name}) بنجاح في وضع (${currentMode}).${preview}`;
+      }
+      return `تم استلام رسالتك في وضع (${currentMode}):\n"${text}"`;
+    }
+
+    function handleSend() {
+      const text = promptInput.value.trim();
+      if (!text && !attachedImage && !attachedFile) return;
+
+      const msgImg = attachedImage;
+      const msgFile = attachedFile;
+
+      appendTurn('user', text, '', msgImg, msgFile ? msgFile.name : null);
+      currentChat.push({
+        role: 'user',
+        text,
+        img: msgImg,
+        fileName: msgFile ? msgFile.name : null
+      });
+
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+      clearAttachment();
+
+      setTimeout(() => {
+        const reply = generateSmartLocalReply(text, msgImg, msgFile);
+        appendTurn('bot', reply, `Gemini • ${currentMode}`);
+        currentChat.push({ role: 'bot', text: reply });
+        saveCurrentChat();
+      }, 350);
+    }
+
+    document.getElementById('sendBtn').onclick = handleSend;
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    // حفظ وإدارة المحادثات محلياً
+    function saveCurrentChat() {
+      if (!currentChat.length) return;
+      const firstMsg = currentChat[0];
+      const title = (firstMsg.text || (firstMsg.img ? 'صورة مرفقة' : firstMsg.fileName) || 'محادثة').slice(0, 35);
+      if (chats.length && chats[0].active) {
+        chats[0].messages = currentChat;
+      } else {
+        chats.forEach(c => c.active = false);
+        chats.unshift({ id: Date.now(), title, messages: currentChat, active: true });
+      }
+      try {
+        localStorage.setItem('gemini_chats', JSON.stringify(chats));
+      } catch (err) {
+        // في حال امتلاء المساحة المحلية بسبب الصور الكبيرة، نحفظ النصوص فقط
+        const slimChats = chats.map(c => ({
+          ...c,
+          messages: c.messages.map(m => ({ ...m, img: null }))
+        }));
+        localStorage.setItem('gemini_chats', JSON.stringify(slimChats));
+      }
+    }
+
+    function startNewChat() {
+      chats.forEach(c => c.active = false);
+      currentChat = [];
+      clearAttachment();
+      chatStream.innerHTML = '';
+      emptyState.style.display = 'flex';
+      chatStream.appendChild(emptyState);
+      closeAllSheets();
+    }
+
+    document.getElementById('drawerNewChatBtn').onclick = startNewChat;
+    document.getElementById('newChatFromAccountBtn').onclick = startNewChat;
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (!chats.length) {
+        historyList.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px;">لا توجد محادثات محفوظة.</div>';
+        return;
+      }
+      chats.forEach(chat => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.textContent = chat.title;
+        item.onclick = () => {
+          chatStream.innerHTML = '';
+          chat.messages.forEach(m => appendTurn(m.role, m.text, m.role === 'bot' ? 'Gemini' : '', m.img, m.fileName));
+          currentChat = chat.messages;
+          closeAllSheets();
+        };
+        historyList.appendChild(item);
+      });
+    }
+
+    document.getElementById('openHistoryFromModalBtn').onclick = () => {
+      closeAllSheets();
+      renderHistory();
+      overlay.classList.add('open');
+      sideDrawer.classList.add('open');
+    };
+
+    document.getElementById('clearHistoryRowBtn').onclick = () => {
+      localStorage.removeItem('gemini_chats');
+      chats = [];
+      startNewChat();
+    };
+
+    // الإدخال الصوتي المباشر
+    const micBtn = document.getElementById('micBtn');
+    micBtn.onclick = () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('المتصفح لا يدعم الإدخال الصوتي المباشر.');
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ar-SA';
+      micBtn.classList.add('recording');
+      recognition.onresult = (e) => {
+        promptInput.value += (promptInput.value ? ' ' : '') + e.results[0][0].transcript;
+      };
+      recognition.onend = () => micBtn.classList.remove('recording');
+      recognition.onerror = () => micBtn.classList.remove('recording');
+      recognition.start();
+    };
+  </script>
+</body>
+</html>
